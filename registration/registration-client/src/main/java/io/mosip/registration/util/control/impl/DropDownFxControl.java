@@ -254,6 +254,9 @@ public class DropDownFxControl extends FxControl {
 	public void setListener(Node node) {
 		ComboBox<GenericDto> fieldComboBox = (ComboBox<GenericDto>) node;
 		fieldComboBox.getSelectionModel().selectedItemProperty().addListener((options, oldValue, newValue) -> {
+			if (isClearingDisabledValue()) {
+				return;
+			}
 			displayFieldLabel();
 			if (isValid()) {
 

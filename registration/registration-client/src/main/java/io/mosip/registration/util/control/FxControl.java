@@ -25,6 +25,7 @@ import io.mosip.registration.enums.FlowType;
 import io.mosip.registration.validator.RequiredFieldValidator;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -43,6 +44,7 @@ public abstract class FxControl  {
 
 	protected static final Logger LOGGER = AppConfig.getLogger(FxControl.class);
 	private static final String loggerClassName = "FxControl";
+	private static final String MVEL_DISABLED_STYLE = "mvelDisabledField";
 
 	protected UiFieldDTO uiFieldDTO;
 	protected FxControl control;
@@ -50,6 +52,7 @@ public abstract class FxControl  {
 
 	protected AuditManagerService auditFactory;
 	protected RequiredFieldValidator requiredFieldValidator;
+	private boolean clearingDisabledValue;
 
 
 	/**
@@ -157,35 +160,64 @@ public abstract class FxControl  {
 		visible(this.node, isFieldVisible(uiFieldDTO));
 
 		try {
-			boolean isDisabled = requiredFieldValidator
-					.isFieldDisabled(uiFieldDTO, getRegistrationDTo());
-			// The schema field ID is not necessarily the ID of an input (for example,
-			// multilingual text fields append a language code). Disable the field's
-			// container so the expression applies to every control it contains.
-			disable(this.node, isDisabled);
+			if (uiFieldDTO.getDisabled() != null
+					&& "MVEL".equalsIgnoreCase(uiFieldDTO.getDisabled().getEngine())
+					&& uiFieldDTO.getDisabled().getExpr() != null) {
+				boolean disabled = requiredFieldValidator.isFieldDisabled(uiFieldDTO, getRegistrationDTo());
+				updateConditionalDisabledState(disabled);
+			}
+		} catch (Exception e) {
+			LOGGER.error("Error checking disabled for field: " + uiFieldDTO.getId(), e);
+		}
+		setMandatorySuffix(this.node);
 
-			Node fieldNode = getField(uiFieldDTO.getId());
+	}
 
-			if (isDisabled) {
-				if (fieldNode instanceof javafx.scene.control.ComboBox) {
-					javafx.scene.control.ComboBox<?> combo =
-							(javafx.scene.control.ComboBox<?>) fieldNode;
+	/**
+	 * Keep conditional disabling on the field container. Child controls retain
+	 * their own disable flags, and multilingual inputs and keyboard icons inherit
+	 * the conditional state.
+	 */
+	private void updateConditionalDisabledState(boolean disabled) {
+		if (disabled) {
+			if (!node.getStyleClass().contains(MVEL_DISABLED_STYLE)) {
+				node.getStyleClass().add(MVEL_DISABLED_STYLE);
+			}
+		} else {
+			node.getStyleClass().remove(MVEL_DISABLED_STYLE);
+		}
+		disable(node, disabled);
 
+		if (disabled && !clearingDisabledValue) {
+			clearingDisabledValue = true;
+			try {
+				Node fieldNode = getField(uiFieldDTO.getId());
+				if (fieldNode instanceof ComboBox) {
+					ComboBox<?> combo = (ComboBox<?>) fieldNode;
+					combo.hide();
 					combo.getSelectionModel().clearSelection();
+					combo.setValue(null);
 					combo.getStyleClass().remove("demographicComboboxFocused");
+					Node message = getField(uiFieldDTO.getId() + RegistrationConstants.MESSAGE);
+					if (message instanceof Label) {
+						((Label) message).setText(RegistrationConstants.EMPTY);
+						message.setVisible(false);
+					}
 				}
 				if (this instanceof io.mosip.registration.util.control.impl.TextFieldFxControl) {
 					selectAndSet(null);
 				}
 				getRegistrationDTo().removeDemographicField(uiFieldDTO.getId());
 				getRegistrationDTo().SELECTED_CODES.remove(uiFieldDTO.getId() + "Code");
+				getRegistrationDTo().BLOCKLISTED_CHECK.remove(uiFieldDTO.getId());
+			} finally {
+				clearingDisabledValue = false;
 			}
-
-		} catch (Exception e) {
-			LOGGER.error("Error checking disabled for field: " + uiFieldDTO.getId(), e);
 		}
-		setMandatorySuffix(this.node);
+	}
 
+	protected boolean isClearingDisabledValue() {
+		return clearingDisabledValue;
 	}
 
 	/**
@@ -269,7 +301,8 @@ public abstract class FxControl  {
 	protected String getMandatorySuffix(UiFieldDTO schema) {
 		String mandatorySuffix = RegistrationConstants.EMPTY;
 		requiredFieldValidator = ClientApplication.getApplicationContext().getBean(RequiredFieldValidator.class);
-		boolean isRequired = requiredFieldValidator.isRequiredField(schema, getRegistrationDTo());
+		boolean isRequired = !requiredFieldValidator.isFieldDisabled(schema, getRegistrationDTo())
+				&& requiredFieldValidator.isRequiredField(schema, getRegistrationDTo());
 
 		switch (getRegistrationDTo().getFlowType()) {
 			case UPDATE:
