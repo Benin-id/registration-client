@@ -137,6 +137,9 @@ public class TextFieldFxControl extends FxControl {
 		TextField textField = (TextField) node;
 
 		textField.textProperty().addListener((observable, oldValue, newValue) -> {
+			if (isClearingDisabledValue()) {
+				return;
+			}
 			if (uiFieldDTO.isTransliterate()) {
 				transliterate(textField, textField.getId().substring(textField.getId().length() - RegistrationConstants.LANGCODE_LENGTH, textField.getId().length()));
 			}
@@ -468,7 +471,23 @@ public class TextFieldFxControl extends FxControl {
 		if (data == null) {
 			getRegistrationDTo().getSelectedLanguagesByApplicant().forEach(langCode -> {
 				TextField textField = (TextField) getField(uiFieldDTO.getId() + langCode);
-				if(textField != null) { textField.clear(); }
+				if (textField != null) {
+					textField.clear();
+					if (isClearingDisabledValue()) {
+						textField.getStyleClass().removeAll("demoGraphicTextFieldFocused", "demoGraphicTextFieldOnType");
+						if (!textField.getStyleClass().contains(RegistrationConstants.DEMOGRAPHIC_TEXTFIELD)) {
+							textField.getStyleClass().add(RegistrationConstants.DEMOGRAPHIC_TEXTFIELD);
+						}
+						Node message = getField(textField.getId() + RegistrationConstants.MESSAGE);
+						if (message != null) {
+							message.setVisible(false);
+						}
+						Node consent = getField(textField.getId() + "HyperlinkHBox");
+						if (consent != null) {
+							consent.setVisible(false);
+						}
+					}
+				}
 			});
 			return;
 		}

@@ -2671,12 +2671,19 @@ Working on new Css by taleev
     -fx-font-weight: bold;
 }
 
-.mvelDisabledField {
-    -fx-opacity: 0.6;
+/* Scope disabled styling to actual inputs, including validated text fields. */
+.mvelDisabledField .text-field:disabled,
+.mvelDisabledField .combo-box:disabled {
+    -fx-background-color: #E5E7EB;
+    -fx-border-color: #C9C9C9;
+    -fx-text-fill: #4B5563;
+    -fx-opacity: 1.0;
 }
 
-.mvelDisabledField .demoGraphicTextField,
-.mvelDisabledField .demographicCombobox {
-    -fx-background-color: #E5E7EB;
-    -fx-text-fill: #6B7280;
+.mvelDisabledField .text-field:disabled {
+    -fx-prompt-text-fill: #4B5563;
+}
+
+.mvelDisabledField .combo-box:disabled .list-cell {
+    -fx-text-fill: #4B5563;
 }

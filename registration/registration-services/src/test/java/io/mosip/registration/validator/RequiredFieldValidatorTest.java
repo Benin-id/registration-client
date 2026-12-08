@@ -103,6 +103,46 @@ public class RequiredFieldValidatorTest {
 	}
 
 	@Test
+	public void conditionalLocationFieldsFollowCountryCode() {
+		UiFieldDTO field = new UiFieldDTO();
+		field.setId("departmentOfBirth");
+		field.setRequired(true);
+		RequiredOnExpr disabled = new RequiredOnExpr();
+		disabled.setEngine("MVEL");
+		disabled.setExpr("identity.get('countryOfBirthCode') == null || identity.get('countryOfBirthCode') != 'BEN'");
+		field.setDisabled(disabled);
+
+		RequiredOnExpr required = new RequiredOnExpr();
+		required.setEngine("MVEL");
+		required.setExpr("identity.get('countryOfBirthCode') != null && identity.get('countryOfBirthCode') == 'BEN'");
+		field.setRequiredOn(Collections.singletonList(required));
+
+		RegistrationDTO registration = Mockito.mock(RegistrationDTO.class);
+		Map<String, Object> identity = new HashMap<>();
+		when(registration.getMVELDataContext()).thenReturn(identity);
+
+		assertEquals(true, requiredFieldValidator.isFieldDisabled(field, registration));
+		assertEquals(false, requiredFieldValidator.isRequiredField(field, registration));
+
+		identity.put("countryOfBirthCode", "BEN");
+		assertEquals(false, requiredFieldValidator.isFieldDisabled(field, registration));
+		assertEquals(true, requiredFieldValidator.isRequiredField(field, registration));
+
+		identity.put("countryOfBirthCode", "FRA");
+		assertEquals(true, requiredFieldValidator.isFieldDisabled(field, registration));
+		assertEquals(false, requiredFieldValidator.isRequiredField(field, registration));
+
+		identity.put("countryOfBirthCode", "BEN");
+		assertEquals(false, requiredFieldValidator.isFieldDisabled(field, registration));
+		assertEquals(true, requiredFieldValidator.isRequiredField(field, registration));
+	}
+
+	@Test
+	public void fieldWithoutDisabledExpressionIsNotDisabled() {
+		assertEquals(false, requiredFieldValidator.isFieldDisabled(new UiFieldDTO(), new RegistrationDTO()));
+	}
+
+	@Test
 	public void isRequiredFieldTest() {
 		UiFieldDTO schemaField = getUiFieldDTO();
 		RegistrationDTO registrationDTO = getRegistrationDTO();
