@@ -2733,6 +2733,16 @@ Working on new Css by taleev
    -fx-background-color: transparent;
 }
 
+.mvelDisabledField {
+    -fx-opacity: 0.6;
+}
+
+.mvelDisabledField .demoGraphicTextField,
+.mvelDisabledField .demographicCombobox {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #6B7280;
+}
+
 .tabErrorLabel {
     -fx-text-fill: #FF0000;
 }

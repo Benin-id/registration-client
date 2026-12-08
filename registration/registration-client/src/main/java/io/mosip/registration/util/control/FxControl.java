@@ -43,6 +43,7 @@ public abstract class FxControl  {
 
 	protected static final Logger LOGGER = AppConfig.getLogger(FxControl.class);
 	private static final String loggerClassName = "FxControl";
+	private static final String MVEL_DISABLED_STYLE = "mvelDisabledField";
 
 	protected UiFieldDTO uiFieldDTO;
 	protected FxControl control;
@@ -159,13 +160,20 @@ public abstract class FxControl  {
 		try {
 			boolean isDisabled = requiredFieldValidator
 					.isFieldDisabled(uiFieldDTO, getRegistrationDTo());
+			boolean hasDisabledExpression = uiFieldDTO.getDisabled() != null
+					&& "MVEL".equalsIgnoreCase(uiFieldDTO.getDisabled().getEngine())
+					&& uiFieldDTO.getDisabled().getExpr() != null;
+			if (hasDisabledExpression && isDisabled) {
+				if (!this.node.getStyleClass().contains(MVEL_DISABLED_STYLE))
+					this.node.getStyleClass().add(MVEL_DISABLED_STYLE);
+			} else {
+				this.node.getStyleClass().remove(MVEL_DISABLED_STYLE);
+			}
 			Node fieldNode = getField(uiFieldDTO.getId());
 			if (fieldNode != null) {
 				// Keep the existing behavior for controls with a matching input ID.
 				disable(fieldNode, isDisabled);
-			} else if (uiFieldDTO.getDisabled() != null
-					&& "MVEL".equalsIgnoreCase(uiFieldDTO.getDisabled().getEngine())
-					&& uiFieldDTO.getDisabled().getExpr() != null) {
+			} else if (hasDisabledExpression) {
 				// Multilingual textboxes use language-suffixed IDs; disable their container.
 				disable(this.node, isDisabled);
 			}

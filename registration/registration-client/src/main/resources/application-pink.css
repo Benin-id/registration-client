@@ -2670,3 +2670,13 @@ Working on new Css by taleev
     -fx-text-fill: #FF0000;
     -fx-font-weight: bold;
 }
+
+.mvelDisabledField {
+    -fx-opacity: 0.6;
+}
+
+.mvelDisabledField .demoGraphicTextField,
+.mvelDisabledField .demographicCombobox {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #6B7280;
+}
