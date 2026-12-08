@@ -66,6 +66,8 @@ public class UiFieldDTO {
 	private boolean handle;
     @JsonProperty("isCodeRequired")
     private boolean isCodeRequired;
+	@JsonProperty("disabled")
+	private RequiredOnExpr disabled;
 
 
 	/**
