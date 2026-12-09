@@ -2733,21 +2733,14 @@ Working on new Css by taleev
    -fx-background-color: transparent;
 }
 
-/* Scope disabled styling to actual inputs, including validated text fields. */
-.mvelDisabledField .text-field:disabled,
-.mvelDisabledField .combo-box:disabled {
-    -fx-background-color: #E5E7EB;
-    -fx-border-color: #C9C9C9;
-    -fx-text-fill: #4B5563;
-    -fx-opacity: 1.0;
+/* Fade the entire conditionally disabled field, including its label. */
+.mvelDisabledField > .demoGraphicFieldLabel,
+.mvelDisabledField > .demoGraphicFieldLabelOnType {
+    -fx-opacity: 0.57;
 }
 
-.mvelDisabledField .text-field:disabled {
-    -fx-prompt-text-fill: #4B5563;
-}
-
-.mvelDisabledField .combo-box:disabled .list-cell {
-    -fx-text-fill: #4B5563;
+.mvelDisabledField {
+    -fx-opacity: 0.7;
 }
 
 .tabErrorLabel {
